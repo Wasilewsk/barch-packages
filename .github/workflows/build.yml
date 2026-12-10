@@ -21,6 +21,9 @@ jobs:
           pacman-key --populate archlinux
           pacman -Syu --noconfirm base-devel git
           useradd -m builder
+          # makepkg installs missing dependencies with sudo.
+          printf 'builder ALL=(ALL) NOPASSWD: ALL\n' > /etc/sudoers.d/builder
+          chmod 440 /etc/sudoers.d/builder
 
       - name: The PKGBUILDs are valid
         run: |
