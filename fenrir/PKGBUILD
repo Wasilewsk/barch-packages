@@ -1,0 +1,88 @@
+# Maintainer: barch
+# Based on the AUR package 'fenrir' by Storm Dragon and Chrys (linux-a11y.org).
+# Changes: no epoch, no check(), guards for missing optional files, and the
+# service restarts itself.
+pkgname=fenrir
+pkgver=2026.12.01
+pkgrel=1
+pkgdesc='A user space console screen reader written in Go'
+arch=('x86_64' 'aarch64')
+url='https://git.stormux.org/storm/fenrir'
+license=('GPL-3.0-or-later')
+depends=('glibc' 'alsa-lib' 'libevdev' 'libx11' 'libvterm')
+optdepends=(
+  'python: Codex message bridge'
+  'speech-dispatcher: Default speech driver'
+  'pipewire-pulse: PulseAudio-compatible sound server'
+  'enchant: Spell checking, with a language dictionary'
+  'libusb: DECtalk USB speech synthesizer'
+  'socat: Control a running Fenrir'
+  'xclip: X clipboard synchronization')
+makedepends=('git' 'go' 'pkgconf')
+conflicts=('fenrir-git')
+backup=(
+  'etc/fenrirscreenreader/settings/settings.toml'
+  'etc/fenrirscreenreader/keyboard/desktop.toml'
+  'etc/fenrirscreenreader/keyboard/laptop.toml'
+  'etc/fenrirscreenreader/punctuation/default.toml'
+  'etc/fenrirscreenreader/punctuation/en.toml')
+source=("git+https://git.stormux.org/storm/fenrir.git#tag=$pkgver"
+        'fenrirscreenreader.service')
+# The git tag is checked by its commit, the service file is in this repository.
+sha512sums=('SKIP' 'SKIP')
+install=fenrir.install
+
+build() {
+  cd "$srcdir/fenrir" || return
+  export CGO_ENABLED=1
+  export CGO_CFLAGS="$CFLAGS"
+  export CGO_CPPFLAGS="$CPPFLAGS"
+  export CGO_CXXFLAGS="$CXXFLAGS"
+  export CGO_LDFLAGS="$LDFLAGS"
+  export GOCACHE="$srcdir/go-build"
+  export GOMODCACHE="$srcdir/go-mod"
+  go build -trimpath -buildmode=pie -mod=readonly -modcacherw \
+    -ldflags "-linkmode=external" \
+    -o fenrir ./cmd/fenrir
+}
+
+package() {
+  cd "$srcdir/fenrir" || return
+
+  install -Dm755 fenrir "$pkgdir/usr/bin/fenrir"
+  install -Dm644 config/settings/settings.toml \
+    "$pkgdir/etc/fenrirscreenreader/settings/settings.toml"
+
+  # The configuration folders differ a little between releases, so copy what
+  # this release has and do not fail on what it has not.
+  install -d "$pkgdir/etc/fenrirscreenreader"
+  for part in keyboard punctuation; do
+    if compgen -G "config/$part/*.toml" > /dev/null; then
+      install -Dm644 config/"$part"/*.toml -t "$pkgdir/etc/fenrirscreenreader/$part/"
+    fi
+  done
+
+  if [ -d config/sound ]; then
+    install -d "$pkgdir/usr/share/sounds/fenrirscreenreader"
+    cp -r config/sound/. "$pkgdir/usr/share/sounds/fenrirscreenreader/"
+  fi
+
+  install -d "$pkgdir/usr/share/fenrirscreenreader/scripts"
+  if compgen -G 'config/scripts/*' > /dev/null; then
+    install -m755 config/scripts/* -t "$pkgdir/usr/share/fenrirscreenreader/scripts/"
+  fi
+
+  install -d "$pkgdir/usr/share/fenrirscreenreader/tools"
+  if compgen -G 'tools/*' > /dev/null; then
+    find tools -maxdepth 1 -type f \
+      \( -name '*.sh' -o -name '*.py' \) -exec install -m755 {} -t "$pkgdir/usr/share/fenrirscreenreader/tools/" \;
+  fi
+
+  install -Dm644 docs/fenrir.1 "$pkgdir/usr/share/man/man1/fenrir.1"
+  install -d "$pkgdir/usr/share/doc/$pkgname"
+  install -m644 README.md CREDITS docs/user.md docs/user.txt \
+    -t "$pkgdir/usr/share/doc/$pkgname/" 2>/dev/null || true
+
+  install -Dm644 "$srcdir/fenrirscreenreader.service" \
+    "$pkgdir/usr/lib/systemd/system/fenrirscreenreader.service"
+}

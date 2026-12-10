@@ -1,0 +1,10 @@
+post_install() {
+  echo "==> Fenrir speaks through speech-dispatcher by default."
+  echo "    Start it with: systemctl enable --now fenrirscreenreader"
+  echo "    Settings: /etc/fenrirscreenreader/settings/settings.toml"
+}
+
+post_upgrade() {
+  echo "==> Fenrir now uses Go and TOML configuration."
+  echo "    Review /etc/fenrirscreenreader/settings/settings.toml before restarting."
+}

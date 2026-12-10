@@ -1,0 +1,15 @@
+[Unit]
+Description=Fenrir console screen reader
+Documentation=man:fenrir(1)
+After=sound.target speech-dispatcherd.service
+Wants=speech-dispatcherd.service
+
+[Service]
+# The launcher exits after the first screen capture and keyboard poll.
+Type=forking
+ExecStart=/usr/bin/fenrir
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
