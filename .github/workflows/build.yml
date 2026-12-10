@@ -1,0 +1,49 @@
+name: Packages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare
+        run: |
+          pacman-key --init
+          pacman-key --populate archlinux
+          pacman -Syu --noconfirm base-devel git
+          useradd -m builder
+
+      - name: The PKGBUILDs are valid
+        run: |
+          for dir in */; do
+            test -f "$dir/PKGBUILD" || continue
+            echo "checking $dir"
+            bash -n "$dir/PKGBUILD"
+            ( cd "$dir" && makepkg --printsrcinfo > /dev/null )
+          done
+
+      - name: Build the packages
+        run: |
+          for dir in */; do
+            test -f "$dir/PKGBUILD" || continue
+            echo "::group::build $dir"
+            chown -R builder "$dir"
+            ( cd "$dir" && su builder -c "cd '$PWD' && makepkg -s --noconfirm" )
+            echo "::endgroup::"
+          done
+
+      - name: Upload the packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: '*/*.pkg.tar.zst'
+          if-no-files-found: error

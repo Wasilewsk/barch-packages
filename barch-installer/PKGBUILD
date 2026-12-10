@@ -1,0 +1,32 @@
+# Maintainer: barch
+pkgname=barch-installer
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Graphical installer of barch, with the install engine and the package lists'
+arch=('any')
+url='https://github.com/Wasilewsk/barch'
+license=('GPL-3.0-or-later')
+depends=('bash' 'python' 'python-gobject' 'gtk4')
+makedepends=('git')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+package() {
+  install -d "$pkgdir/usr/share/barch" "$pkgdir/usr/bin"
+
+  install -m755 "$srcdir/barch-$pkgver/installer/barch-install" \
+                 "$pkgdir/usr/share/barch/barch-install"
+  install -m755 "$srcdir/barch-$pkgver/installer/barch-installer.py" \
+                 "$pkgdir/usr/share/barch/barch-installer.py"
+  install -m644 "$srcdir/barch-$pkgver/installer/plan.example" \
+                 "$pkgdir/usr/share/barch/plan.example"
+  cp -r "$srcdir/barch-$pkgver/installer/packages" "$pkgdir/usr/share/barch/packages"
+
+  cat > "$pkgdir/usr/bin/barch-installer" <<'LAUNCHER'
+#!/bin/sh
+# Opens the barch graphical installer. It needs root.
+exec env BARCH_INSTALL=/usr/share/barch/barch-install \
+    /usr/bin/python3 /usr/share/barch/barch-installer.py "$@"
+LAUNCHER
+  chmod 755 "$pkgdir/usr/bin/barch-installer"
+}

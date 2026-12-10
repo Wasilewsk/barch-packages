@@ -1,0 +1,23 @@
+# Maintainer: barch
+pkgname=barch-store
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='The barch software store: installs or runs items from the barch catalogue'
+arch=('any')
+url='https://github.com/Wasilewsk/barch-store'
+license=('GPL-3.0-or-later')
+depends=('python' 'git' 'pacman' 'curl')
+makedepends=('git')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+package() {
+  install -d "$pkgdir/usr/share/barch-store" "$pkgdir/usr/bin"
+
+  install -m755 "$srcdir/barch-store-$pkgver/barch-store.py" \
+                 "$pkgdir/usr/bin/barch-store"
+  install -m644 "$srcdir/barch-store-$pkgver/index.json" \
+                 "$pkgdir/usr/share/barch-store/index.json"
+  cp -r "$srcdir/barch-store-$pkgver/scripts" "$pkgdir/usr/share/barch-store/scripts"
+  chmod 755 "$pkgdir/usr/share/barch-store/scripts"/*.sh
+}
