@@ -24,11 +24,13 @@ jobs:
 
       - name: The PKGBUILDs are valid
         run: |
+          chown -R builder .
           for dir in */; do
             test -f "$dir/PKGBUILD" || continue
             echo "checking $dir"
             bash -n "$dir/PKGBUILD"
-            ( cd "$dir" && makepkg --printsrcinfo > /dev/null )
+            # makepkg refuses to run as root, so ask the builder user.
+            su builder -c "cd '$PWD/$dir' && makepkg --printsrcinfo" > /dev/null
           done
 
       - name: Build the packages
